@@ -4,28 +4,24 @@ from django.db import models
 
 
 class Source(models.Model):
-    """Источник — книга, статья или ссылка."""
-
     class SourceType(models.TextChoices):
         BOOK = "книга", "Книга"
         ARTICLE = "статья", "Статья"
         LINK = "ссылка", "Ссылка"
 
-    title = models.CharField(
-        max_length=200,
-        verbose_name="Название",
-    )
-    author = models.CharField(
-        max_length=150,
-        verbose_name="Автор",
-    )
-    year = models.PositiveIntegerField(
-        verbose_name="Год издания",
-    )
+    title = models.CharField(max_length=200, verbose_name="Название")
+    author = models.CharField(max_length=150, verbose_name="Автор")
+    year = models.PositiveIntegerField(verbose_name="Год издания")
     type = models.CharField(
         max_length=20,
         choices=SourceType.choices,
         verbose_name="Тип",
+    )
+    cover = models.ImageField(
+        upload_to="covers/",
+        blank=True,
+        null=True,
+        verbose_name="Обложка",
     )
 
     class Meta:

@@ -1,6 +1,7 @@
 # Django
 db.sqlite3
 *.log
+media/
 
 # Python
 __pycache__/
@@ -23,3 +24,12 @@ env/
 .pytest_cache/
 .coverage
 htmlcov/
+
+venv/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+Desktop/
+Documents/
+framework_based_applications_for_uni/

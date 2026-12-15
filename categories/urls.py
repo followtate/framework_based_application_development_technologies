@@ -4,5 +4,7 @@ from . import views
 app_name = "categories"
 
 urlpatterns = [
-    path("", views.categories_list, name="list"),
+    path("", views.CategoryListView.as_view(), name="list"),
+    path("create/", views.CategoryCreateView.as_view(), name="create"),
+    path("<int:category_id>/edit/", views.CategoryUpdateView.as_view(), name="update"),
 ]

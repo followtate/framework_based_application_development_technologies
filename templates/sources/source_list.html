@@ -3,6 +3,7 @@
 {% block content %}
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="mb-0">Источники</h1>
+    <a href="{% url 'sources:create' %}" class="btn btn-success">+ Новый источник</a>
     <a href="{% url 'sources:search' %}" class="btn btn-outline-primary">Поиск</a>
   </div>
 
@@ -56,7 +57,27 @@
       {% endfor %}
     </div>
   </div>
-
+  {% if is_paginated %}
+    <nav aria-label="Пагинация источников">
+      <ul class="pagination">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link"
+               href="?page={{ page_obj.previous_page_number }}{% if query_params %}&{{ query_params }}{% endif %}">← Назад</a>
+          </li>
+        {% endif %}
+        <li class="page-item disabled">
+          <span class="page-link">Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+        </li>
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link"
+               href="?page={{ page_obj.next_page_number }}{% if query_params %}&{{ query_params }}{% endif %}">Вперёд →</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
   {% if page_obj.has_other_pages %}
     <nav>
       <ul class="pagination">

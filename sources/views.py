@@ -1,7 +1,7 @@
 # sources/views.py
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Count, Q
-from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
 from django.views.generic import (
     ListView, DetailView, CreateView, UpdateView, DeleteView, TemplateView
@@ -108,7 +108,7 @@ class StatsView(DataMixin, TemplateView):
         return context
 
 
-class SourceCreateView(CreateView):
+class SourceCreateView(LoginRequiredMixin, CreateView):
     model = Source
     form_class = SourceForm
     template_name = "sources/source_form.html"
@@ -125,7 +125,7 @@ class SourceCreateView(CreateView):
         return context
 
 
-class SourceUpdateView(UpdateView):
+class SourceUpdateView(LoginRequiredMixin, UpdateView):
     model = Source
     form_class = SourceForm
     template_name = "sources/source_form.html"
@@ -144,7 +144,7 @@ class SourceUpdateView(UpdateView):
         return context
 
 
-class SourceDeleteView(DeleteView):
+class SourceDeleteView(LoginRequiredMixin, DeleteView):
     model = Source
     template_name = "sources/source_confirm_delete.html"
     pk_url_kwarg = "source_id"

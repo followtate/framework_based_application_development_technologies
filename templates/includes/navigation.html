@@ -1,24 +1,48 @@
 {% load static %}
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
   <div class="container">
-    <a
-      class="navbar-brand d-flex align-items-center"
-      href="{% url 'homepage:index' %}"
-    >
-      <img
-        src="{% static 'homepage/img/logo.svg' %}"
-        alt="Читальня"
-        height="32"
-        class="me-2"
-      />
+    <a class="navbar-brand d-flex align-items-center"
+       href="{% url 'homepage:index' %}">
+      <img src="{% static 'homepage/img/logo.svg' %}"
+           alt="Читальня"
+           height="32"
+           class="me-2" />
       Читальня
     </a>
-    <div class="navbar-nav">
-      <a class="nav-link" href="{% url 'sources:list' %}">Источники</a>
-      <a class="nav-link" href="{% url 'sources:search' %}">Поиск</a>
-      <a class="nav-link" href="{% url 'sources:stats' %}">Статистика</a>
-      <a class="nav-link" href="{% url 'lists:list' %}">Списки</a>
-      <a class="nav-link" href="{% url 'categories:list' %}">Категории</a>
+
+    <button class="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#mainNavbar"
+            aria-controls="mainNavbar"
+            aria-expanded="false"
+            aria-label="Переключить навигацию">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="mainNavbar">
+      <div class="navbar-nav me-auto">
+        <a class="nav-link" href="{% url 'sources:list' %}">Источники</a>
+        <a class="nav-link" href="{% url 'sources:search' %}">Поиск</a>
+        <a class="nav-link" href="{% url 'sources:stats' %}">Статистика</a>
+        <a class="nav-link" href="{% url 'lists:list' %}">Списки</a>
+        <a class="nav-link" href="{% url 'categories:list' %}">Категории</a>
+      </div>
+
+      <div class="navbar-nav ms-auto align-items-lg-center">
+        {% if user.is_authenticated %}
+          <a class="nav-link" href="{% url 'profile' %}">
+            {{ user.full_name|default:user.username }}
+          </a>
+          <form method="post" action="{% url 'logout' %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-link nav-link d-inline">Выйти</button>
+          </form>
+        {% else %}
+          <a class="nav-link" href="{% url 'login' %}">Вход</a>
+          <a class="nav-link" href="{% url 'register' %}">Регистрация</a>
+        {% endif %}
+      </div>
     </div>
   </div>
 </nav>

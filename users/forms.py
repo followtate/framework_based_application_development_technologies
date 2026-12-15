@@ -1,0 +1,14 @@
+"""Формы для пользователей."""
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
+
+User = get_user_model()
+
+
+class CustomUserCreationForm(UserCreationForm):
+    """Форма регистрации с полем full_name."""
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ("username", "email", "full_name")

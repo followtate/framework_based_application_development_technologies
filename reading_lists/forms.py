@@ -6,25 +6,16 @@ from .models import ReadingList, ReadingListItem
 
 
 class ReadingListForm(forms.ModelForm):
-    """Создание и редактирование списка."""
-
     class Meta:
         model = ReadingList
-        fields = ("title", "owner", "status")
+        fields = ("title", "status")  # owner убрали
         widgets = {
             "title": forms.TextInput(attrs={
                 "class": "form-control",
                 "placeholder": "Название списка",
             }),
-            "owner": forms.Select(attrs={"class": "form-select"}),
             "status": forms.Select(attrs={"class": "form-select"}),
         }
-        labels = {
-            "title": "Название",
-            "owner": "Владелец",
-            "status": "Статус",
-        }
-
 
 class ReadingListItemForm(forms.ModelForm):
     """Добавление источника в список."""

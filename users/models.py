@@ -1,32 +1,22 @@
 """Модель пользователя-владельца списков литературы."""
 
+from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 
-class User(models.Model):
+class User(AbstractUser):
     """Пользователь системы — владелец списков литературы."""
 
-    login = models.CharField(
-        max_length=50,
-        unique=True,
-        verbose_name="Логин",
-    )
     full_name = models.CharField(
         max_length=150,
         verbose_name="ФИО",
-    )
-    email = models.EmailField(
-        verbose_name="Email",
-    )
-    registered_at = models.DateTimeField(
-        auto_now_add=True,
-        verbose_name="Дата регистрации",
+        blank=True,
     )
 
     class Meta:
         verbose_name = "Пользователь"
         verbose_name_plural = "Пользователи"
-        ordering = ["login"]
+        ordering = ["username"]
 
     def __str__(self) -> str:
-        return f"{self.full_name} ({self.login})"
+        return f"{self.full_name or self.username} ({self.username})"

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Профиль — Читальня{% endblock %}
+{% block content %}
+    <h1>Мой профиль</h1>
+    <p><strong>Логин:</strong> {{ user.username }}</p>
+    <p><strong>ФИО:</strong> {{ user.full_name|default:"—" }}</p>
+    <p><strong>Email:</strong> {{ user.email|default:"—" }}</p>
+    <p><strong>Дата регистрации:</strong> {{ user.date_joined|date:"d.m.Y H:i" }}</p>
+    <a href="{% url 'profile_edit' %}" class="btn btn-primary">Редактировать</a>
+    <a href="{% url 'password_change' %}" class="btn btn-secondary">Сменить пароль</a>
+{% endblock %}

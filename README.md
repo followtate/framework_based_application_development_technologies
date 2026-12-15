@@ -3,7 +3,8 @@
 Учебный проект по дисциплине «Технологии разработки приложений на базе
 фреймворков». Развивается поэтапно: консольное приложение на Python (ПР1–ПР3),
 веб-интерфейс на Django (ПР5), Django-шаблоны со статикой (ПР6),
-Django ORM (ПР9), формы (ПР11) и представления на основе классов (ПР13).
+Django ORM (ПР9), формы (ПР11), представления на основе классов (ПР13)
+и пользовательская подсистема (ПР14).
 
 ## 1. Назначение
 
@@ -12,14 +13,20 @@ Django ORM (ПР9), формы (ПР11) и представления на ос�
 с отметкой статуса чтения. В ПР11 добавлены формы создания, редактирования
 и удаления объектов, валидация и загрузка обложек. В ПР13 представления
 переведены на классы (CBV), добавлена пагинация и примесь `DataMixin`.
+В ПР14 реализована пользовательская подсистема: собственная модель `User`
+на базе `AbstractUser`, регистрация, вход/выход, смена и восстановление
+пароля, профиль, разграничение доступа, группы и разрешения, файловый
+почтовый бэкенд.
 
 ## 2. Используемые технологии
 
 - Python 3.10+;
 - Django 5.2;
 - Django Template Language (DTL);
-- Django Forms (`Form`, `ModelForm`);
+- Django Forms (`Form`, `ModelForm`, `UserCreationForm`);
 - Django CBV (`ListView`, `DetailView`, `CreateView`, `UpdateView`, `DeleteView`, `TemplateView`);
+- Django Auth (`AbstractUser`, `LoginRequiredMixin`, `PermissionRequiredMixin`, `authenticate`, `login`, `logout`);
+- Django Groups & Permissions;
 - HTML5;
 - CSS3, Bootstrap 5.3 (CDN);
 - Bootstrap Icons (CDN);
@@ -29,6 +36,7 @@ Django ORM (ПР9), формы (ПР11) и представления на ос�
 - Django ORM + SQLite (`db.sqlite3`);
 - `MEDIA_ROOT` / `MEDIA_URL` для загрузки обложек;
 - Pillow (для `ImageField`);
+- файловый почтовый бэкенд (`sent_emails/`);
 - pytest, flake8;
 - Git.
 
@@ -36,17 +44,18 @@ Django ORM (ПР9), формы (ПР11) и представления на ос�
 
 Четыре сущности (классы предметной области из ПР3):
 
-- **User** — пользователь-владелец списков: `id`, `full_name`, `email`,
-  `login`, `registered_at`;
+- **User** — пользователь-владелец списков: `username`, `password`,
+  `email`, `full_name`, `is_active`, `is_staff`, `is_superuser`,
+  `date_joined` (наследник `AbstractUser`, ПР14);
 - **Source** — источник: `id`, `title`, `author`, `year`, `type`
   (книга / статья / ссылка), `cover` (обложка, ImageField, ПР11);
 - **Category** — тематическая категория: `id`, `name`, `description`,
   `sources`;
-- **ReadingList** — список литературы: `id`, `title`, `owner` (объект `User`),
+- **ReadingList** — список литературы: `id`, `title`, `owner` (FK на `User`),
   `items` (записи с `source`, `category`, `status`), `status`, `created_at`.
 
 Сущности реализованы как Python-классы в пакете `models/` (ПР3). Веб-слой
-использует Django-модели из `models.py` приложений (ПР9).
+использует Django-модели из `models.py` приложений (ПР9, ПР14).
 
 ## 4. Структура проекта
 
@@ -71,6 +80,7 @@ framework_based_applications_for_uni/
 │ ├── views.py # SourceListView, SourceDetailView, SourceCreateView, SourceUpdateView, SourceDeleteView, SourceSearchView, StatsView
 │ ├── forms.py # SourceForm, SourceFilterForm (ПР11)
 │ ├── models.py # Django-модель Source (ПР9)
+│ ├── admin.py
 │ └── templates/sources/
 │ ├── source_list.html # + блок пагинации (ПР13)
 │ ├── source_detail.html
@@ -82,6 +92,7 @@ framework_based_applications_for_uni/
 │ ├── views.py # CategoryListView, CategoryCreateView, CategoryUpdateView
 │ ├── forms.py # CategoryForm (ПР11)
 │ ├── models.py # Django-модель Category (ПР9)
+│ ├── admin.py
 │ └── templates/categories/
 │ ├── category_list.html # + блок пагинации (ПР13)
 │ └── category_form.html # ПР11
@@ -90,16 +101,38 @@ framework_based_applications_for_uni/
 │ ├── views.py # ReadingListView, ReadingListDetailView, ReadingListCreateView, ReadingListUpdateView, ReadingListItemCreateView
 │ ├── forms.py # ReadingListForm, ReadingListItemForm (ПР11)
 │ ├── models.py # Django-модели ReadingList, ReadingListItem (ПР9)
+│ ├── admin.py
 │ └── templates/reading_lists/
 │ ├── list_list.html # + блок пагинации (ПР13)
 │ ├── list_detail.html
 │ ├── list_form.html # ПР11
 │ ├── item_form.html # ПР11
 │ └── includes/status_badge.html
-├── templates/ # шаблоны уровня проекта
+├── users/
+│ ├── urls.py # register, register_done, profile, profile_edit (ПР14)
+│ ├── views.py # RegisterView, RegisterDoneView, ProfileView, ProfileUpdateView (ПР14)
+│ ├── forms.py # CustomUserCreationForm (ПР14)
+│ ├── models.py # User(AbstractUser) (ПР14)
+│ ├── admin.py # UserAdmin(BaseUserAdmin) (ПР14)
+│ └── migrations/
+├── templates/
 │ ├── base.html
 │ ├── 404.html
-│ └── includes/navigation.html
+│ ├── includes/navigation.html # + вход/регистрация/профиль/выход (ПР14)
+│ ├── registration/ # ПР14
+│ │ ├── login.html
+│ │ ├── logged_out.html
+│ │ ├── password_change_form.html
+│ │ ├── password_change_done.html
+│ │ ├── password_reset_form.html
+│ │ ├── password_reset_done.html
+│ │ ├── password_reset_confirm.html
+│ │ ├── password_reset_complete.html
+│ │ ├── register.html
+│ │ └── register_done.html
+│ └── users/ # ПР14
+│ ├── profile.html
+│ └── profile_form.html
 ├── models/ # классы предметной области (ПР3)
 │ ├── users.py
 │ ├── sources.py
@@ -112,6 +145,7 @@ framework_based_applications_for_uni/
 │ ├── reading_lists.json
 │ └── literature.sqlite
 ├── media/ # загруженные обложки (ПР11, в .gitignore)
+├── sent_emails/ # файловый почтовый бэкенд (ПР14, в .gitignore)
 ├── sql/ # SQL-скрипты ПР7
 │ ├── schema.sql
 │ └── queries.sql
@@ -136,26 +170,35 @@ framework_based_applications_for_uni/
 
 Двухуровневая маршрутизация: корневой `core/urls.py` подключает маршруты
 приложений через `include()`, в каждом приложении — свой `urls.py`
-с `app_name` и `name=` у маршрутов.
+с `app_name` и `name=` у маршрутов. В ПР14 добавлены маршруты
+`django.contrib.auth.urls` (`/accounts/`) и `users.urls` (`/users/`).
 
-| URL                                   | View (CBV)                                      | Шаблон                               | ПР         |
-| ------------------------------------- | ----------------------------------------------- | ------------------------------------ | ---------- |
-| `/`                                   | `homepage.views.IndexView`                      | `homepage/index.html`                | ПР5–ПР13   |
-| `/sources/`                           | `sources.views.SourceListView`                  | `sources/source_list.html`           | ПР9, ПР13  |
-| `/sources/search/`                    | `sources.views.SourceSearchView`                | `sources/search.html`                | ПР9, ПР13  |
-| `/sources/stats/`                     | `sources.views.StatsView`                       | `sources/stats.html`                 | ПР9, ПР13  |
-| `/sources/create/`                    | `sources.views.SourceCreateView`                | `sources/source_form.html`           | ПР11, ПР13 |
-| `/sources/<int:source_id>/`           | `sources.views.SourceDetailView`                | `sources/source_detail.html`         | ПР9, ПР13  |
-| `/sources/<int:source_id>/edit/`      | `sources.views.SourceUpdateView`                | `sources/source_form.html`           | ПР11, ПР13 |
-| `/sources/<int:source_id>/delete/`    | `sources.views.SourceDeleteView`                | `sources/source_confirm_delete.html` | ПР11, ПР13 |
-| `/categories/`                        | `categories.views.CategoryListView`             | `categories/category_list.html`      | ПР9, ПР13  |
-| `/categories/create/`                 | `categories.views.CategoryCreateView`           | `categories/category_form.html`      | ПР11, ПР13 |
-| `/categories/<int:category_id>/edit/` | `categories.views.CategoryUpdateView`           | `categories/category_form.html`      | ПР11, ПР13 |
-| `/lists/`                             | `reading_lists.views.ReadingListView`           | `reading_lists/list_list.html`       | ПР9, ПР13  |
-| `/lists/create/`                      | `reading_lists.views.ReadingListCreateView`     | `reading_lists/list_form.html`       | ПР11, ПР13 |
-| `/lists/<int:list_id>/`               | `reading_lists.views.ReadingListDetailView`     | `reading_lists/list_detail.html`     | ПР9, ПР13  |
-| `/lists/<int:list_id>/edit/`          | `reading_lists.views.ReadingListUpdateView`     | `reading_lists/list_form.html`       | ПР11, ПР13 |
-| `/lists/<int:list_id>/add/`           | `reading_lists.views.ReadingListItemCreateView` | `reading_lists/item_form.html`       | ПР11, ПР13 |
+| URL                                   | View (CBV)                                      | Шаблон                                   | ПР               |
+| ------------------------------------- | ----------------------------------------------- | ---------------------------------------- | ---------------- |
+| `/`                                   | `homepage.views.IndexView`                      | `homepage/index.html`                    | ПР5–ПР14         |
+| `/sources/`                           | `sources.views.SourceListView`                  | `sources/source_list.html`               | ПР9, ПР13        |
+| `/sources/search/`                    | `sources.views.SourceSearchView`                | `sources/search.html`                    | ПР9, ПР13        |
+| `/sources/stats/`                     | `sources.views.StatsView`                       | `sources/stats.html`                     | ПР9, ПР13        |
+| `/sources/create/`                    | `sources.views.SourceCreateView`                | `sources/source_form.html`               | ПР11, ПР13, ПР14 |
+| `/sources/<int:source_id>/`           | `sources.views.SourceDetailView`                | `sources/source_detail.html`             | ПР9, ПР13        |
+| `/sources/<int:source_id>/edit/`      | `sources.views.SourceUpdateView`                | `sources/source_form.html`               | ПР11, ПР13, ПР14 |
+| `/sources/<int:source_id>/delete/`    | `sources.views.SourceDeleteView`                | `sources/source_confirm_delete.html`     | ПР11, ПР13, ПР14 |
+| `/categories/`                        | `categories.views.CategoryListView`             | `categories/category_list.html`          | ПР9, ПР13        |
+| `/categories/create/`                 | `categories.views.CategoryCreateView`           | `categories/category_form.html`          | ПР11, ПР13, ПР14 |
+| `/categories/<int:category_id>/edit/` | `categories.views.CategoryUpdateView`           | `categories/category_form.html`          | ПР11, ПР13, ПР14 |
+| `/lists/`                             | `reading_lists.views.ReadingListView`           | `reading_lists/list_list.html`           | ПР9, ПР13, ПР14  |
+| `/lists/create/`                      | `reading_lists.views.ReadingListCreateView`     | `reading_lists/list_form.html`           | ПР11, ПР13, ПР14 |
+| `/lists/<int:list_id>/`               | `reading_lists.views.ReadingListDetailView`     | `reading_lists/list_detail.html`         | ПР9, ПР13, ПР14  |
+| `/lists/<int:list_id>/edit/`          | `reading_lists.views.ReadingListUpdateView`     | `reading_lists/list_form.html`           | ПР11, ПР13, ПР14 |
+| `/lists/<int:list_id>/add/`           | `reading_lists.views.ReadingListItemCreateView` | `reading_lists/item_form.html`           | ПР11, ПР13, ПР14 |
+| `/accounts/login/`                    | `django.contrib.auth.views.LoginView`           | `registration/login.html`                | ПР14             |
+| `/accounts/logout/`                   | `django.contrib.auth.views.LogoutView`          | `registration/logged_out.html`           | ПР14             |
+| `/accounts/password_change/`          | `PasswordChangeView`                            | `registration/password_change_form.html` | ПР14             |
+| `/accounts/password_reset/`           | `PasswordResetView`                             | `registration/password_reset_form.html`  | ПР14             |
+| `/users/register/`                    | `users.views.RegisterView`                      | `registration/register.html`             | ПР14             |
+| `/users/register/done/`               | `users.views.RegisterDoneView`                  | `registration/register_done.html`        | ПР14             |
+| `/users/profile/`                     | `users.views.ProfileView`                       | `users/profile.html`                     | ПР14             |
+| `/users/profile/edit/`                | `users.views.ProfileUpdateView`                 | `users/profile_form.html`                | ПР14             |
 
 Для динамических адресов используются конвертеры `<int:source_id>`,
 `<int:category_id>`, `<int:list_id>`.
@@ -178,10 +221,11 @@ HTML вынесен из Python-кода в `.html`-файлы. CBV готовя
   `reading_lists/includes/status_badge.html`;
 - **`{% for %}...{% empty %}`** — циклы с обработкой пустых коллекций;
 - **`{% if %}` / `{% elif %}` / `{% else %}`** — условное отображение;
+- **`{% if user.is_authenticated %}`** — проверка аутентификации (ПР14);
 - **`{% url 'namespace:name' %}`** — ссылки через именованные маршруты;
-- **`{% csrf_token %}`** — защита POST-форм (ПР11);
+- **`{% csrf_token %}`** — защита POST-форм (ПР11, ПР14);
 - **`{% if is_paginated %}`** — блок пагинации (ПР13);
-- **фильтры `|length`** и **`|default`**.
+- **фильтры `|length`**, **`|default`**, **`|date`**.
 
 ## 7. Статические файлы
 
@@ -205,7 +249,9 @@ Django ORM. Модели описаны в `models.py` приложений `use
 
 ### Модели и связи
 
-- `users.User` — `login` (unique), `full_name`, `email`, `registered_at`;
+- `users.User` (наследник `AbstractUser`) — `username`, `password`,
+  `email`, `full_name`, `is_active`, `is_staff`, `is_superuser`,
+  `date_joined` (ПР14);
 - `sources.Source` — `title`, `author`, `year`, `type` (TextChoices:
   книга/статья/ссылка), `cover` (ImageField, blank=True, null=True, ПР11);
 - `categories.Category` — `name`, `description`, `sources = M2M(Source,
@@ -223,8 +269,9 @@ FK(Category, on_delete=SET_NULL, null=True)`, `status` (TextChoices).
 Минимум 15 ORM-выражений реализовано в представлениях (ПР9) и сохранено
 при переводе на CBV (ПР13): `all`, `get_object_or_404`, `filter`, `exclude`,
 `Q`, `order_by`, `select_related`, `prefetch_related`, `aggregate`,
-`annotate`, `Count`, `Paginator`. В CBV эти запросы размещены в
-`get_queryset()`, `get_context_data()` и атрибуте `queryset`.
+`annotate`, `Count`, `Paginator`. В ПР14 добавлена фильтрация по владельцу
+(`filter(owner=self.request.user)`) и оптимизация запросов
+(`select_related`, `prefetch_related`).
 
 ## 9. Запуск
 
@@ -240,6 +287,8 @@ python manage.py check
 python manage.py runserver
 ```
 
+````
+
 Открыть в браузере: `http://127.0.0.1:8000/`
 
 ### Медиафайлы (ПР11)
@@ -249,6 +298,18 @@ python manage.py runserver
 - `MEDIA_URL = "/media/"`, `MEDIA_ROOT = BASE_DIR / "media"` в `core/settings.py`;
 - `core/urls.py`: `+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)` при `DEBUG = True`;
 - `media/` в `.gitignore` (пользовательские файлы не коммитятся).
+
+### Почта (ПР14)
+
+Файловый бэкенд: письма сохраняются в `sent_emails/`.
+
+```python
+EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+EMAIL_FILE_PATH = BASE_DIR / "sent_emails"
+DEFAULT_FROM_EMAIL = "noreply@literature.local"
+```
+
+`sent_emails/` в `.gitignore`.
 
 ## 10. Представления на основе классов (ПР13)
 
@@ -277,57 +338,109 @@ python manage.py runserver
 
 - `paginate_by = 5` задаётся в `PaginatedListMixin` (или переопределяется в конкретном классе).
 - В шаблонах списков (`source_list.html`, `category_list.html`, `list_list.html`)
-  добавлен блок:
-
-```html
-{% if is_paginated %}
-<nav>
-  <ul class="pagination">
-    {% if page_obj.has_previous %}
-    <li>
-      <a
-        href="?page={{ page_obj.previous_page_number }}{% if query_params %}&{{ query_params }}{% endif %}"
-        >← Назад</a
-      >
-    </li>
-    {% endif %}
-    <li>
-      Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
-    </li>
-    {% if page_obj.has_next %}
-    <li>
-      <a
-        href="?page={{ page_obj.next_page_number }}{% if query_params %}&{{ query_params }}{% endif %}"
-        >Вперёд →</a
-      >
-    </li>
-    {% endif %}
-  </ul>
-</nav>
-{% endif %}
-```
-
-- `page_obj` — текущая страница (`Page`): `object_list`, `number`,
-  `has_previous()`, `has_next()`, `previous_page_number()`, `next_page_number()`.
-- `paginator` — общий пагинатор (`Paginator`): `num_pages`, `count`,
-  `page_range`, `per_page`.
-- `is_paginated` — `True`, если страниц больше одной.
-- `query_params` — сохранение GET-параметров (фильтр, сортировка) при
-  переходе по страницам.
+  добавлен блок `{% if is_paginated %}` с кнопками «Назад/Вперёд» и
+  сохранением `query_params`.
+- `page_obj` — текущая страница (`Page`), `paginator` — общий пагинатор
+  (`Paginator`), `is_paginated` — флаг наличия страниц.
 
 ### 10.4. Переопределение методов
 
-- `get_queryset()` — фильтрация, сортировка, `annotate`/`aggregate` (источники,
-  категории, списки).
+- `get_queryset()` — фильтрация, сортировка, `annotate`/`aggregate`.
 - `get_context_data()` — добавление заголовков, формы фильтра (`filter_form`),
   связанных объектов (`items`), `query_params`.
 - `form_valid()` — сообщения `messages.success()`, назначение владельца
-  (`form.instance.reading_list = self.reading_list` в `ReadingListItemCreateView`).
+  (`form.instance.owner = self.request.user`).
 - `get_form_kwargs()` — передача `reading_list` в `ReadingListItemForm`.
 - `dispatch()` — предварительное получение `ReadingList` по `list_id`
-  для `ReadingListItemCreateView`.
+  (с проверкой владельца в ПР14).
 
-## 11. Тесты
+## 11. Пользовательская подсистема (ПР14)
+
+### 11.1. Модель `User`
+
+`users/models.py`:
+
+```python
+class User(AbstractUser):
+    full_name = models.CharField(max_length=150, blank=True)
+```
+
+- Наследует `AbstractUser`: получает `username`, `password`, `email`,
+  `is_active`, `is_staff`, `is_superuser`, `last_login`, `date_joined`.
+- `AUTH_USER_MODEL = "users.User"` в `core/settings.py`.
+- `users/admin.py` — `UserAdmin(BaseUserAdmin)` с `list_display`
+  (`username`, `email`, `full_name`, `is_staff`, `date_joined`).
+
+### 11.2. Аутентификация
+
+- `core/urls.py`: `path("accounts/", include("django.contrib.auth.urls"))`.
+- `core/settings.py`: `LOGIN_URL = "login"`,
+  `LOGIN_REDIRECT_URL = "homepage:index"`,
+  `LOGOUT_REDIRECT_URL = "homepage:index"`.
+- Шаблоны `registration/login.html`, `logged_out.html`,
+  `password_change_form.html`, `password_change_done.html`,
+  `password_reset_form.html`, `password_reset_done.html`,
+  `password_reset_confirm.html`, `password_reset_complete.html`.
+- `templates/includes/navigation.html`: ссылки «Вход/Регистрация» для
+  анонимов, имя пользователя и кнопка «Выйти» (POST с `csrf_token`) для
+  авторизованных.
+
+### 11.3. Регистрация
+
+- `users/forms.py`: `CustomUserCreationForm(UserCreationForm)` с полями
+  `username`, `email`, `full_name`.
+- `users/views.py`: `RegisterView(CreateView)` + `login()` в `form_valid`,
+  `RegisterDoneView(TemplateView)`.
+- `users/urls.py`: `register`, `register_done`.
+- Шаблоны `registration/register.html`, `register_done.html`.
+
+### 11.4. Профиль
+
+- `ProfileView(LoginRequiredMixin, TemplateView)` — просмотр.
+- `ProfileUpdateView(LoginRequiredMixin, UpdateView)` — редактирование
+  только своего профиля (`get_object` возвращает `self.request.user`).
+- Шаблоны `users/profile.html`, `users/profile_form.html`.
+
+### 11.5. Разграничение доступа
+
+- `LoginRequiredMixin` добавлен к `SourceCreateView`, `SourceUpdateView`,
+  `SourceDeleteView`, `CategoryCreateView`, `CategoryUpdateView`,
+  `ReadingListCreateView`, `ReadingListUpdateView`,
+  `ReadingListItemCreateView`.
+- Для владельцев (`ReadingList`): `get_queryset()` фильтрует по
+  `owner=self.request.user` в `ReadingListView`, `ReadingListDetailView`,
+  `ReadingListUpdateView`; в `ReadingListItemCreateView.dispatch()`
+  проверяется `owner=request.user`.
+- В `ReadingListCreateView.form_valid()` владелец назначается на сервере:
+  `form.instance.owner = self.request.user`.
+- В `ReadingListForm` поле `owner` убрано (владелец — текущий пользователь).
+
+### 11.6. Группы и разрешения
+
+- Группа `librarian` создаётся через `Group.objects.get_or_create`.
+- Разрешения на модели назначаются через `Permission.objects.filter(
+content_type=ContentType.objects.get_for_model(...))`.
+- В представлениях можно использовать `PermissionRequiredMixin`
+  (`permission_required = "sources.add_source"`).
+
+### 11.7. Сброс БД и миграций (при смене модели `User`)
+
+```bash
+rm db.sqlite3
+rm -rf users/migrations sources/migrations categories/migrations reading_lists/migrations
+python manage.py makemigrations users
+python manage.py makemigrations sources
+python manage.py makemigrations categories
+python manage.py makemigrations reading_lists
+python manage.py migrate
+python manage.py createsuperuser
+```
+
+**Почему так:** `reading_lists.ReadingList.owner` ссылается на `users.User`.
+При удалении `users/migrations` нужно удалить и миграции остальных приложений,
+иначе граф миграций ломается (`NodeNotFoundError`).
+
+## 12. Тесты
 
 ```bash
 python -m pytest -v
@@ -337,7 +450,7 @@ python -m pytest -v
 категории, списки литературы. Веб-слой (CBV, шаблоны, формы) тестами
 пока не покрыт.
 
-## 12. Проверка качества кода
+## 13. Проверка качества кода
 
 ```bash
 python -m flake8 . --extend-exclude=venv,migrations
@@ -354,19 +467,31 @@ python manage.py findstatic homepage/js/main.js
 python manage.py findstatic homepage/img/logo.svg
 ```
 
-## 13. Git
+## 14. Git
 
 Каждый этап фиксируется коммитом с меткой практической работы:
 
 ```bash
 git add .
-git commit -m "PR13: перевод представлений на CBV, пагинация, DataMixin"
+git commit -m "PR14: пользовательская подсистема, аутентификация, профиль, разграничение доступа"
 git log --oneline
 ```
 
-## 14. Текущее состояние и планы
+`.gitignore` содержит:
 
-### Реализовано (ПР1–ПР9, ПР11, ПР13)
+```
+venv/
+__pycache__/
+*.pyc
+db.sqlite3
+media/
+sent_emails/
+.env
+```
+
+## 15. Текущее состояние и планы
+
+### Реализовано (ПР1–ПР9, ПР11, ПР13, ПР14)
 
 - консольное приложение с объектной моделью (ПР3);
 - JSON-хранилище с загрузкой в объекты (ПР6);
@@ -374,11 +499,11 @@ git log --oneline
 - двухуровневая маршрутизация с `app_name` и `name`;
 - кастомная обработка 404 через `handler404`;
 - Django Template Language: `extends`, `block`, `include`, `for`, `if`,
-  `empty`, `url`, фильтры `|length` и `|default`;
+  `empty`, `url`, фильтры `|length`, `|default`, `|date`;
 - базовый шаблон `base.html`, `templates/includes/navigation.html`;
 - собственные статические файлы: CSS, JS, логотип через `{% static %}`;
 - Django ORM: модели `User`, `Source`, `Category`, `ReadingList`,
-  `ReadingListItem`, связи FK/M2M, миграции, `import_from_sqlite` (ПР9);
+  `ReadingListItem`, связи FK/M2M, миграции (ПР9);
 - формы `ModelForm` для `Source`, `Category`, `ReadingList`,
   `ReadingListItem` (ПР11);
 - создание, редактирование, удаление объектов через формы (ПР11);
@@ -389,47 +514,57 @@ git log --oneline
   `UpdateView`, `DeleteView` (ПР13);
 - **пагинация** (`paginate_by`, `page_obj`, `paginator`, `is_paginated`)
   в списках источников, категорий и списков литературы (ПР13);
-- **примеси** `DataMixin` и `PaginatedListMixin` для заголовков и
-  сохранения GET-параметров (ПР13);
+- **примеси** `DataMixin` и `PaginatedListMixin` (ПР13);
+- **пользовательская модель `User(AbstractUser)`** (ПР14);
+- **аутентификация**: вход, выход, смена и восстановление пароля (ПР14);
+- **регистрация** (`CustomUserCreationForm`, `RegisterView`,
+  `RegisterDoneView`) (ПР14);
+- **профиль**: просмотр и редактирование только своего профиля (ПР14);
+- **разграничение доступа**: `LoginRequiredMixin`, фильтрация по владельцу,
+  назначение владельца на сервере (ПР14);
+- **группы и разрешения** (ПР14);
+- **файловый почтовый бэкенд** (`sent_emails/`) (ПР14);
 - pytest и flake8;
-- Git (ветки `main`, `pr11`, `pr13`).
+- Git (ветки `main`, `pr11`, `pr13`, `pr14`).
 
 ### Не реализовано (планы)
 
 - административная панель (ПР10 — пропущена; можно добавить позже);
-- аутентификация и авторизация пользователей на сайте;
 - API (DRF);
 - тесты веб-слоя (CBV, шаблоны, формы);
 - удаление объектов `Category`, `ReadingList`, `ReadingListItem` через
-  отдельные CBV (сейчас удаление есть только у `Source`).
+  отдельные CBV (сейчас удаление есть только у `Source`);
+- комментарии к объектам (из материалов Яндекс Практикума);
+- Django Debug Toolbar (из материалов Яндекс Практикума).
 
-## 15. Ограничения этапа
+## 16. Ограничения этапа
 
 - Классы предметной области (`models/`) не наследуются от Django-моделей:
   это два слоя — консольный (ПР3) и веб-слой (ПР9). Django-модели — в
   `models.py` приложений.
 - Загруженные обложки хранятся в `media/` и не коммитятся в Git
   (в `.gitignore`).
+- `sent_emails/` не коммитится в Git (в `.gitignore`).
 - `DEBUG = True` в `settings.py` — для разработки. Для проверки кастомной
   страницы 404 временно выставить `DEBUG = False` и `ALLOWED_HOSTS`,
   после проверки вернуть обратно.
 - Удаление `Category`, `ReadingList`, `ReadingListItem` через отдельные
-  CBV не реализовано (только `Source`). При необходимости — добавить
-  по аналогии с `SourceDeleteView`.
+  CBV не реализовано (только `Source`).
 - Формы не покрыты автотестами (pytest проверяет только классы ПР3).
-- В `ReadingListForm` поле `owner` остаётся в форме (аутентификация пока
-  не реализована), поэтому владелец выбирается вручную.
+- В проекте нет аутентификации через сторонние провайдеры (OAuth) —
+  только стандартная Django auth.
+- Модель `User` использует `username` (а не `login`) и `date_joined`
+  (а не `registered_at`) — после ПР14 во всех шаблонах и коде нужно
+  использовать новые имена полей.
 
-## 16. Формы (ПР11)
+## 17. Формы (ПР11, ПР14)
 
 ### Классы форм
 
 `sources/forms.py`:
 
 - `SourceForm` (`ModelForm` для `Source`): поля `title`, `author`,
-  `year`, `type`, `cover`; виджеты Bootstrap (`form-control`,
-  `form-select`); `clean_year()` — проверка года; `clean()` — автор
-  обязателен для книги;
+  `year`, `type`, `cover`; виджеты Bootstrap; `clean_year()`, `clean()`;
 - `SourceFilterForm` (`Form` для фильтрации): `q`, `type`, `year_from`,
   `sort`.
 
@@ -440,19 +575,28 @@ git log --oneline
 
 `reading_lists/forms.py`:
 
-- `ReadingListForm` (`ModelForm` для `ReadingList`): `title`, `owner`,
-  `status`;
+- `ReadingListForm` (`ModelForm` для `ReadingList`): `title`, `status`
+  (поле `owner` убрано в ПР14 — владелец назначается на сервере);
 - `ReadingListItemForm` (`ModelForm` для `ReadingListItem`): `source`,
   `category`, `status`; в `__init__` исключаются уже добавленные
   источники; `clean()` — защита от дублей.
 
+`users/forms.py` (ПР14):
+
+- `CustomUserCreationForm(UserCreationForm)` — регистрация с полями
+  `username`, `email`, `full_name`.
+
 ### Views (CBV)
 
 - `sources/views.py`: `SourceCreateView`, `SourceUpdateView`,
-  `SourceDeleteView` (POST + подтверждение);
-- `categories/views.py`: `CategoryCreateView`, `CategoryUpdateView`;
+  `SourceDeleteView` (`LoginRequiredMixin`, ПР14);
+- `categories/views.py`: `CategoryCreateView`, `CategoryUpdateView`
+  (`LoginRequiredMixin`, ПР14);
 - `reading_lists/views.py`: `ReadingListCreateView`,
-  `ReadingListUpdateView`, `ReadingListItemCreateView`.
+  `ReadingListUpdateView`, `ReadingListItemCreateView`
+  (`LoginRequiredMixin`, проверка владельца, ПР14);
+- `users/views.py`: `RegisterView`, `RegisterDoneView`, `ProfileView`,
+  `ProfileUpdateView` (ПР14).
 
 ### Шаблоны
 
@@ -461,48 +605,14 @@ git log --oneline
 - `sources/source_confirm_delete.html` — подтверждение удаления (POST);
 - `categories/category_form.html` — форма категории;
 - `reading_lists/list_form.html` — форма списка;
-- `reading_lists/item_form.html` — форма добавления источника в список.
+- `reading_lists/item_form.html` — форма добавления источника в список;
+- `registration/login.html`, `logged_out.html`, `password_change_form.html`,
+  `password_change_done.html`, `password_reset_form.html`,
+  `password_reset_done.html`, `password_reset_confirm.html`,
+  `password_reset_complete.html`, `register.html`, `register_done.html` (ПР14);
+- `users/profile.html`, `users/profile_form.html` (ПР14).
 
 ### Валидация и защита
 
 - CSRF: `{% csrf_token %}` во всех POST-формах;
-- `is_valid()`: серверная проверка перед `form.save()`;
-- `cleaned_data`: доступ к проверенным значениям;
-- `clean_<field>()`: проверка отдельных полей (год, название категории);
-- `clean()`: проверка взаимосвязанных полей (автор для книги, дубли
-  источников в списке);
-- `enctype="multipart/form-data"`: для загрузки обложки;
-- `request.FILES`: передаётся во view при создании/редактировании
-  источника.
-
-### Проверенные сценарии
-
-- создание источника с обложкой и без;
-- редактирование источника (замена/удаление обложки);
-- удаление источника (POST + подтверждение);
-- создание/редактирование категории (валидация дублей);
-- создание списка, добавление источника в список (защита от дублей);
-- некорректные данные: год > 2100 → ошибка; пустой автор для книги →
-  ошибка; дубль категории → ошибка;
-- отсутствие `{% csrf_token %}` → 403.
-
-```
-
----
-
-### Что изменилось в README
-
-1.  **Заголовок** — добавлено упоминание ПР13.
-2.  **Раздел 1 (Назначение)** — добавлена строка про CBV и пагинацию.
-3.  **Раздел 2 (Технологии)** — добавлены `Django CBV` (`ListView`, `DetailView`, `CreateView`, `UpdateView`, `DeleteView`, `TemplateView`).
-4.  **Раздел 4 (Структура)** — добавлен `core/mixins.py`, обновлены `views.py` для всех приложений (перечислены CBV), помечены шаблоны с пагинацией.
-5.  **Раздел 5 (Веб-интерфейс)** — таблица маршрутов переписана: вместо view-функций указаны CBV-классы, добавлена колонка «ПР13».
-6.  **Раздел 6 (DTL)** — добавлен `{% if is_paginated %}`.
-7.  **Раздел 8 (ORM)** — добавлено, что ORM-запросы сохранены в CBV (`get_queryset()`, `get_context_data()`).
-8.  **Новый раздел 10** — «Представления на основе классов (ПР13)»: примеси, используемые CBV, пагинация, переопределение методов.
-9.  **Раздел 11 (Тесты)** — без изменений.
-10. **Раздел 13 (Git)** — пример коммита обновлён на ПР13.
-11. **Раздел 14 (Состояние)** — добавлены пункты про CBV, пагинацию, примеси; в планах — удаление `Category`, `ReadingList`, `ReadingListItem` через CBV.
-12. **Раздел 15 (Ограничения)** — добавлено про `owner` в `ReadingListForm` (аутентификация не реализована).
-13. **Раздел 16 (Формы)** — обновлены названия view (CBV вместо функций).
-```
+````
